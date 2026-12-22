@@ -1,0 +1,319 @@
+
+
+<!DOCTYPE html>
+
+<html lang="ja">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta name="theme-color" content="#111827">
+
+<title>Brawl Post AI</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;background:#0f172a;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:20px}
+
+header{text-align:center;padding:20px 0}
+
+h1{font-size:27px;margin:0}
+
+.sub{color:#94a3b8;font-size:13px;margin-top:8px}
+
+.card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:17px;margin:15px 0}
+
+h2{font-size:17px;margin:0 0 14px}
+
+textarea,input{width:100%;background:#0f172a;color:white;border:1px solid #475569;border-radius:10px;padding:12px;font-size:15px;margin:6px 0 12px}
+
+textarea{min-height:100px;resize:vertical}
+
+button{border:0;border-radius:10px;padding:12px 15px;font-size:14px;font-weight:bold;cursor:pointer;margin:3px}
+
+.primary{background:#8b5cf6;color:white;width:100%}
+
+.secondary{background:#334155;color:white}
+
+.danger{background:#7f1d1d;color:white}
+
+.item{background:#0f172a;border-radius:10px;padding:12px;margin:9px 0;overflow-wrap:anywhere}
+
+.small{font-size:12px;color:#94a3b8}
+
+.row{display:flex;gap:7px;flex-wrap:wrap}
+
+.row button{flex:1}
+
+#current{white-space:pre-wrap;line-height:1.6}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>⚡ Brawl Post AI</h1>
+
+<div class="sub">Brawl Stars X 投稿管理ツール</div>
+
+</header>
+
+<div class="card">
+
+<h2>📝 投稿文を作成</h2>
+
+<textarea id="postText" placeholder="ここに投稿文を入力..."></textarea>
+
+<button class="primary" onclick="addPost()">投稿文を保存</button>
+
+</div>
+
+<div class="card">
+
+<h2>🎯 今日の投稿文</h2>
+
+<div id="current">投稿文を登録してください。</div>
+
+<div class="row">
+
+<button class="primary" onclick="nextPost()">次の文章</button>
+
+<button class="secondary" onclick="copyPost()">コピー</button>
+
+</div>
+
+<button class="secondary" style="width:100%" onclick="posted()">投稿完了！履歴に保存</button>
+
+</div>
+
+<div class="card">
+
+<h2>📚 保存した投稿文</h2>
+
+<div id="posts"></div>
+
+</div>
+
+<div class="card">
+
+<h2>⏰ 投稿時間の管理</h2>
+
+<label class="small">投稿予定時刻</label>
+
+<input type="datetime-local" id="scheduleTime">
+
+<button class="primary" onclick="addSchedule()">予定を登録</button>
+
+<div class="small">※このページを開いている間に予定時刻を確認できます。閉じている間の通知は保証されません。</div>
+
+<div id="schedules"></div>
+
+</div>
+
+<div class="card">
+
+<h2>📋 投稿履歴</h2>
+
+<div id="history"></div>
+
+<button class="danger" style="width:100%" onclick="clearHistory()">履歴を全削除</button>
+
+</div>
+
+<script>
+
+let posts=JSON.parse(localStorage.getItem("brawl_posts")||"[]");
+
+let history=JSON.parse(localStorage.getItem("brawl_history")||"[]");
+
+let schedules=JSON.parse(localStorage.getItem("brawl_schedules")||"[]");
+
+let index=0;
+
+function save(){
+
+localStorage.setItem("brawl_posts",JSON.stringify(posts));
+
+localStorage.setItem("brawl_history",JSON.stringify(history));
+
+localStorage.setItem("brawl_schedules",JSON.stringify(schedules));
+
+render();
+
+}
+
+function addPost(){
+
+let text=document.getElementById("postText").value.trim();
+
+if(!text)return alert("投稿文を入力してね！");
+
+posts.push(text);
+
+document.getElementById("postText").value="";
+
+index=posts.length-1;
+
+save();
+
+}
+
+function nextPost(){
+
+if(!posts.length)return alert("先に投稿文を登録してね！");
+
+index=(index+1)%posts.length;
+
+renderCurrent();
+
+}
+
+function renderCurrent(){
+
+document.getElementById("current").textContent=posts.length?posts[index]:"投稿文を登録してください。";
+
+}
+
+async function copyPost(){
+
+if(!posts.length)return alert("投稿文がありません！");
+
+try{
+
+await navigator.clipboard.writeText(posts[index]);
+
+alert("コピーしました！Xに貼り付けてね！");
+
+}catch(e){
+
+alert("コピーできませんでした。文章を長押ししてコピーしてね。");
+
+}
+
+}
+
+function posted(){
+
+if(!posts.length)return alert("投稿文がありません！");
+
+history.unshift({text:posts[index],date:new Date().toLocaleString("ja-JP")});
+
+save();
+
+alert("投稿履歴に保存しました！");
+
+}
+
+function deletePost(i){
+
+if(!confirm("この投稿文を削除する？"))return;
+
+posts.splice(i,1);
+
+index=0;
+
+save();
+
+}
+
+function addSchedule(){
+
+let time=document.getElementById("scheduleTime").value;
+
+if(!time)return alert("日時を選択してね！");
+
+schedules.push({time,done:false});
+
+schedules.sort((a,b)=>new Date(a.time)-new Date(b.time));
+
+document.getElementById("scheduleTime").value="";
+
+save();
+
+}
+
+function deleteSchedule(i){
+
+schedules.splice(i,1);
+
+save();
+
+}
+
+function clearHistory(){
+
+if(!confirm("履歴をすべて削除しますか？"))return;
+
+history=[];
+
+save();
+
+}
+
+function render(){
+
+renderCurrent();
+
+document.getElementById("posts").innerHTML=posts.map((p,i)=>
+
+`<div class="item">${escapeHTML(p)}<div class="row"><button class="secondary" onclick="index=${i};renderCurrent()">選択</button><button class="danger" onclick="deletePost(${i})">削除</button></div></div>`
+
+).join("")||'<div class="small">まだ投稿文がありません。</div>';
+
+document.getElementById("schedules").innerHTML=schedules.map((s,i)=>
+
+`<div class="item">${new Date(s.time).toLocaleString("ja-JP")}<button class="danger" onclick="deleteSchedule(${i})">削除</button></div>`
+
+).join("")||'<div class="small">予定はありません。</div>';
+
+document.getElementById("history").innerHTML=history.map(h=>
+
+`<div class="item"><div class="small">${escapeHTML(h.date)}</div>${escapeHTML(h.text)}</div>`
+
+).join("")||'<div class="small">履歴はまだありません。</div>';
+
+}
+
+function escapeHTML(s){
+
+return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+}
+
+function checkSchedules(){
+
+let now=Date.now();
+
+schedules.forEach(s=>{
+
+if(!s.done&&new Date(s.time).getTime()<=now){
+
+alert("⏰ 投稿予定時刻です！Brawl Post AIを確認してね！");
+
+s.done=true;
+
+save();
+
+}
+
+});
+
+}
+
+render();
+
+setInterval(checkSchedules,30000);
+
+</script>
+
+</body>
+
+</html>
